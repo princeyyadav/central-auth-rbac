@@ -24,14 +24,4 @@
 - [ ] Resolve a user's permissions
 - [ ] Authorization dependency to check permissions
 
-### 3. RAG Application
-- [ ] PDF/TXT upload API
-- [ ] Text extraction
-- [ ] Text chunking
-- [ ] Generate embeddings
-- [ ] PostgreSQL + pgvector setup
-- [ ] Store document chunks and embeddings
-- [ ] Semantic search
-- [ ] Question-answering API
-- [ ] Integrate with central Auth/RBAC service
 
