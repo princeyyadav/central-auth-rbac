@@ -11,7 +11,7 @@ async_engine = create_async_engine(
 AsyncSessionLocal = async_sessionmaker(
     bind=async_engine,
     class_=AsyncSession,
-    expire_on_comit=False,
+    expire_on_commit=False,
 )
 
 class Base(DeclarativeBase):

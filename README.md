@@ -9,9 +9,9 @@
 - [x] Request validation
 - [x] Exception handling
 - [x] Signup tests
-- [ ] Signin API
-- [ ] Password verification
-- [ ] JWT access token generation
+- [x] Signin API
+- [x] Password verification
+- [x] JWT access token generation
 - [ ] JWT authentication dependency
 - [ ] Refresh token flow
 - [ ] Logout / refresh-token invalidation

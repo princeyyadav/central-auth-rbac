@@ -20,6 +20,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 from app.core.db import Base
 from app.models.user import User
+from app.models.refresh_sessions import RefreshSession
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

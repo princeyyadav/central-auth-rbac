@@ -1,5 +1,8 @@
 import pytest
+from app.constants.error_codes import ErrorCode
 
+from sqlalchemy import select
+from app.models.refresh_sessions import RefreshSession
 
 user = {
     "email": "test_email@test.com",
@@ -57,3 +60,45 @@ async def test_signup_short_password(client):
     assert result.status_code == 422
 
 
+@pytest.mark.asyncio
+async def test_login_success(client, db_session):
+    payload = {
+        "email": "test@test.com",
+        "password": "stringss"
+    }
+    response = await client.post(endpoints["signup"], json=payload)
+    assert response.status_code == 201
+
+    response = await client.post("/auth/login", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert "access_token" in data
+    assert "refresh_token" in data
+    assert data["token_type"] == "bearer"
+
+    result = await db_session.execute(select(RefreshSession))
+    sessions = result.scalars().all()
+
+    assert len(sessions) == 1
+    assert sessions[0].user_id is not None
+    assert sessions[0].token_hash != data["refresh_token"]
+
+
+@pytest.mark.asyncio
+async def test_login_invalid_email(client):
+    payload = {
+        "email": "test1@test.com",
+        "password": "stringss"
+    }
+    response = await client.post("/auth/login", json=payload)
+    assert response.status_code == 401
+    assert response.json()["error_code"] == ErrorCode.INVALID_CREDENTIALS
+
+@pytest.mark.asyncio
+async def test_login_invalid_password(client):
+    payload = {
+        "email": "test@test.com",
+        "password": "stringst"
+    }
+    response = await client.post("/auth/login", json=payload)
+    assert response.status_code == 401

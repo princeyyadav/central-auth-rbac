@@ -1,4 +1,11 @@
+import hashlib
+import jwt
+import uuid
+
+from datetime import datetime, timedelta, timezone
+
 from pwdlib import PasswordHash
+from app.core.config import settings
 
 password_hash = PasswordHash.recommended()
 
@@ -8,7 +15,43 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed_password: str) -> bool:
     return password_hash.verify(password, hashed_password)
 
+def create_jwt_token(user_id: uuid.UUID, token_type:str, expires_delta: timedelta) -> str:
+    now = datetime.now(timezone.utc)
 
+    payload = {
+        "sub": str(user_id),
+        "type": token_type,
+        "iat": now,
+        "exp": now + expires_delta,
+        "jti": str(uuid.uuid4())
+    }
+
+    return jwt.encode(
+        payload,
+        key = settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+def create_access_token(user_id: uuid.UUID):
+    return create_jwt_token(
+        user_id = user_id,
+        token_type="access",
+        expires_delta=timedelta(
+            minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
+        )
+    )
+
+def create_refresh_token(user_id: uuid.UUID):
+    return create_jwt_token(
+        user_id=user_id,
+        token_type="refresh",
+        expires_delta=timedelta(
+            days=settings.REFRESH_TOKEN_EXPIRE_DAYS
+        )
+    )
+
+def hash_refresh_token(token: str):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 if __name__ == "__main__":
     password = "my-secret-password"
@@ -18,3 +61,12 @@ if __name__ == "__main__":
     print(verify_password(password, hashed_password))
     print(verify_password("wrong-password", hashed_password))
     print(hash_password(password)) # hashed password is different for same password due to random salt
+
+    access_token = create_access_token(uuid.UUID("1c99a2aa-c39d-4fa9-bf32-5bddb1551e35"))
+    refresh_token = create_refresh_token(uuid.UUID("1c99a2aa-c39d-4fa9-bf32-5bddb1551e35"))
+    print(access_token)
+    print("Refresh token:", refresh_token)
+
+    hashed_token = hash_refresh_token(refresh_token)
+    print(f"Hashed token: {hashed_token}")
+    print("Length:", len(hashed_token))

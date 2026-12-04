@@ -11,3 +11,12 @@ class SignupResponse(BaseModel):
     email: EmailStr
     created_at: datetime
 
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+class LoginResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
