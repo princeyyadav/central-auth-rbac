@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from pwdlib import PasswordHash
 from app.core.config import settings
+from app.core.exceptions import InvalidAccessTokenError
 
 password_hash = PasswordHash.recommended()
 
@@ -53,6 +54,16 @@ def create_refresh_token(user_id: uuid.UUID):
 def hash_refresh_token(token: str):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+def decode_access_token(token: str):
+    payload = jwt.decode(
+        jwt=token,
+        key=settings.JWT_SECRET_KEY,
+        algorithms=[settings.JWT_ALGORITHM]
+    )
+    if payload.get("type") != "access":
+        raise InvalidAccessTokenError()
+    return payload
+
 if __name__ == "__main__":
     password = "my-secret-password"
     hashed_password = hash_password(password)
@@ -70,3 +81,6 @@ if __name__ == "__main__":
     hashed_token = hash_refresh_token(refresh_token)
     print(f"Hashed token: {hashed_token}")
     print("Length:", len(hashed_token))
+
+    access_token_payload = decode_access_token(access_token)
+    print(access_token_payload)

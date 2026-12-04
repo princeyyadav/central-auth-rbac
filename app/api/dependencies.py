@@ -1,11 +1,41 @@
+import jwt
+import uuid
+
 from fastapi import Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
 from app.core.db import AsyncSession, get_db
 from app.repo.user_repo import UserRepo
 from app.repo.session_repo import RefreshSessionRepo
 from app.services.auth_service import AuthService
+from app.core.config import settings
+from app.core.security import decode_access_token
+from app.core.exceptions import UserNotFoundError, UserInactiveError, InvalidAccessTokenError
+
+bearer_scheme = HTTPBearer()
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme), db:AsyncSession=Depends(get_db)):
+    token = credentials.credentials
+
+    try:
+        payload = decode_access_token(token)
+    except jwt.ExpiredSignatureError:
+        raise InvalidAccessTokenError("Access token has expired")
+    except jwt.InvalidTokenError:
+        raise InvalidAccessTokenError()
+    
+    try:
+        user_id = uuid.UUID(payload["sub"])
+    except (KeyError, ValueError, TypeError):
+        raise InvalidAccessTokenError()
+    user = await UserRepo(db).get_by_id(user_id)
+
+    if not user:
+        raise InvalidAccessTokenError()
+    if not user.is_active:
+        raise UserInactiveError()
+    return user
 
 def get_auth_service(db: AsyncSession = Depends(get_db)):
     user_repo = UserRepo(db)
     session_repo = RefreshSessionRepo(db)
     return AuthService(user_repo, session_repo)
-    

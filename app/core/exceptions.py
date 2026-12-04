@@ -26,3 +26,14 @@ class InvalidCredentialsError(AppError):
     status_code = status.HTTP_401_UNAUTHORIZED
     error_code = ErrorCode.INVALID_CREDENTIALS
     default_detail = "Invalid email or password"
+
+class InvalidAccessTokenError(AppError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    error_code = ErrorCode.INVALID_ACCESS_TOKEN
+    default_detail = "Invalid or expired access token"
+
+class UserInactiveError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    error_code = ErrorCode.USER_INACTIVE
+    default_detail = "User is inactive"
+
