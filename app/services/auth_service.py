@@ -1,11 +1,21 @@
+import uuid
+import copy
 from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.models.user import User
+from app.models.refresh_sessions import RefreshSession
 from app.repo.user_repo import UserRepo
 from app.repo.session_repo import RefreshSessionRepo
-from app.core.exceptions import EmailAlreadyRegistered, InvalidCredentialsError
-from app.core.security import hash_password, verify_password, create_access_token, create_refresh_token, hash_refresh_token
+from app.core.exceptions import EmailAlreadyRegistered, InvalidCredentialsError, InvalidRefreshTokenError, UserInactiveError
+from app.core.security import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    create_refresh_token,
+    hash_refresh_token,
+    decode_refresh_token,
+    )
 
 class AuthService:
 
@@ -24,7 +34,7 @@ class AuthService:
         user = await self.user_repo.create_user(email, hashed_password)
         return user
     
-    async def login(self, email: str, password: str):
+    async def login(self, email: str, password: str) -> dict:
         existing_user = await self.user_repo.get_by_email(email)
         if not existing_user:
             raise InvalidCredentialsError()
@@ -45,5 +55,50 @@ class AuthService:
             "refresh_token": refresh_token,
         }
         return response
+    
+    async def refresh(self, refresh_token: str) -> dict:
+
+        payload = decode_refresh_token(refresh_token)
+
+        try:
+            user_id = uuid.UUID(payload["sub"])
+        except (KeyError, ValueError, TypeError):
+            raise InvalidRefreshTokenError()
+        
+        hashed_token = hash_refresh_token(refresh_token)
+        row = await self.session_repo.get_token_by_token_hash(hashed_token)
+        if not row:
+            raise InvalidRefreshTokenError()
+        
+        session, user = row
+        now = datetime.now(timezone.utc)
+        if session.revoked_at is not None or session.expires_at <= now or session.user_id != user_id:
+            raise InvalidRefreshTokenError()
+        
+        if not user.is_active:
+            raise UserInactiveError()
+        
+        # rotate refresh token
+        session.revoked_at = now
+        
+        access_token = create_access_token(session.user_id)
+        new_refresh_token = create_refresh_token(session.user_id)
+        
+        new_session = RefreshSession(
+            user_id=user_id,
+            token_hash=hash_refresh_token(new_refresh_token),
+            expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        )
+        await self.session_repo.rotate_refresh_token(session, new_session)
+        return {
+            "access_token": access_token,
+            "refresh_token": new_refresh_token,
+        }
+
+
+    
+        
+        
+
 
 

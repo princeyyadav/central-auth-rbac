@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status, Depends
 from app.api.dependencies import get_auth_service, get_current_user
-from app.schemas.auth import SignupRequest, SignupResponse, LoginRequest, LoginResponse
+from app.schemas.auth import SignupRequest, SignupResponse, LoginRequest, LoginResponse, RefreshRequest, RefreshResponse
 from app.services.auth_service import AuthService
 
 router = APIRouter(
@@ -26,9 +26,14 @@ async def login(request: LoginRequest, auth_service: AuthService = Depends(get_a
     response = await auth_service.login(request.email, request.password)
     return response
 
-@router.post("/refresh")
-async def refresh():
-    pass
+@router.post(
+        "/refresh",
+        response_model=RefreshResponse,
+        status_code=status.HTTP_200_OK
+        )
+async def refresh(request: RefreshRequest, auth_service: AuthService = Depends(get_auth_service)):
+    response = await auth_service.refresh(request.refresh_token)
+    return response
 
 @router.get(
     "/me",

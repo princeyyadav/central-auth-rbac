@@ -1,8 +1,12 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update, and_
+from sqlalchemy.engine import CursorResult
 
 from app.models.refresh_sessions import RefreshSession
+from app.models.user import User
+from app.core.exceptions import InvalidRefreshTokenError
 
 class RefreshSessionRepo:
 
@@ -19,3 +23,36 @@ class RefreshSessionRepo:
         await self.db.commit()
         await self.db.refresh(session)
         return session
+    
+    async def get_token_by_token_hash(self, hashed_token: str) -> tuple[RefreshSession, User] | None:
+        query = select(RefreshSession, User) \
+        .join(User, RefreshSession.user_id == User.id) \
+        .where(RefreshSession.token_hash==hashed_token)
+
+        result = await self.db.execute(query)
+        row = result.one_or_none()
+        if not row:
+            return None
+        session, user = row
+        return session, user
+    
+    async def rotate_refresh_token(self, old_session:RefreshSession, new_session:RefreshSession) -> None:
+        now = datetime.now(timezone.utc)
+        try:
+            query = update(RefreshSession).where(
+                and_(
+                    RefreshSession.id == old_session.id,
+                    RefreshSession.revoked_at.is_(None),
+                    RefreshSession.expires_at > now
+                )
+            ).values(revoked_at=now)
+
+            result = await self.db.execute(query)
+            if result.rowcount != 1: # type: ignore
+                raise InvalidRefreshTokenError()
+            
+            self.db.add(new_session)
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            raise

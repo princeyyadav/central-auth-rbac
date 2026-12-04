@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from pwdlib import PasswordHash
 from app.core.config import settings
-from app.core.exceptions import InvalidAccessTokenError
+from app.core.exceptions import InvalidAccessTokenError, InvalidRefreshTokenError
 
 password_hash = PasswordHash.recommended()
 
@@ -63,6 +63,23 @@ def decode_access_token(token: str):
     if payload.get("type") != "access":
         raise InvalidAccessTokenError()
     return payload
+
+def decode_refresh_token(token:str) -> dict:
+    try:
+        payload = jwt.decode(
+            jwt=token,
+            key=settings.JWT_SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+        )
+    except jwt.ExpiredSignatureError:
+        raise InvalidRefreshTokenError()
+    except jwt.InvalidTokenError:
+        raise InvalidRefreshTokenError()
+    
+    if payload.get("type") != "refresh":
+        raise InvalidRefreshTokenError()
+    return payload
+
 
 if __name__ == "__main__":
     password = "my-secret-password"

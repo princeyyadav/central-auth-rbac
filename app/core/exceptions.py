@@ -37,3 +37,9 @@ class UserInactiveError(AppError):
     error_code = ErrorCode.USER_INACTIVE
     default_detail = "User is inactive"
 
+class InvalidRefreshTokenError(AppError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    error_code = ErrorCode.INVALID_REFRESH_TOKEN
+    default_detail = "Invalid or expired refresh token"
+
+
