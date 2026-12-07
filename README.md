@@ -1,7 +1,7 @@
 ## Project Roadmap
 
 ### 1. Authentication
-**Status:** Signup completed
+**Status:** Refresh completed
 
 - [x] Signup API
 - [x] Password hashing with Argon2

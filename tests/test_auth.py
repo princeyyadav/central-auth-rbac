@@ -103,7 +103,7 @@ async def test_login_invalid_password(client):
     response = await client.post("/auth/login", json=payload)
     assert response.status_code == 401
 
-pytest.mark.asyncio
+@pytest.mark.asyncio
 async def test_refresh_success(client):
     result = await client.post("/auth/login", json=user)
     assert result.status_code == 200
@@ -116,8 +116,9 @@ async def test_refresh_success(client):
     data = result.json()
     assert "refresh_token" in data
     assert "access_token" in data
+    assert data["refresh_token"] != refresh_token
 
-pytest.mark.asyncio
+@pytest.mark.asyncio
 async def test_refresh_revoked_session(client):
     result = await client.post("/auth/login", json=user)
     assert result.status_code == 200
@@ -139,12 +140,16 @@ async def test_refresh_revoked_session(client):
 async def test_refresh_successful_consecutive_refresh(client):
     result = await client.post("/auth/login", json=user)
     assert result.status_code == 200
-    refresh_token = result.json()["refresh_token"]
+    first_refresh_token = result.json()["refresh_token"]
 
-    result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    result = await client.post("/auth/refresh", json={"refresh_token": first_refresh_token})
     assert result.status_code == 200
     refresh_token = result.json()["refresh_token"]
 
     result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
     assert result.status_code == 200
     assert "refresh_token" in result.json()
+    second_refresh_token = result.json()["refresh_token"]
+    assert refresh_token != second_refresh_token # verifies rotation works repeatedly
+
+
