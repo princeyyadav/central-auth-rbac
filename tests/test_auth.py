@@ -102,3 +102,49 @@ async def test_login_invalid_password(client):
     }
     response = await client.post("/auth/login", json=payload)
     assert response.status_code == 401
+
+pytest.mark.asyncio
+async def test_refresh_success(client):
+    result = await client.post("/auth/login", json=user)
+    assert result.status_code == 200
+    data = result.json()
+    assert "refresh_token" in data
+
+    refresh_token = data["refresh_token"]
+    result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert result.status_code == 200
+    data = result.json()
+    assert "refresh_token" in data
+    assert "access_token" in data
+
+pytest.mark.asyncio
+async def test_refresh_revoked_session(client):
+    result = await client.post("/auth/login", json=user)
+    assert result.status_code == 200
+    data = result.json()
+    assert "refresh_token" in data
+
+    refresh_token = data["refresh_token"]
+    result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert result.status_code == 200
+    data = result.json()
+    assert "refresh_token" in data
+    assert "access_token" in data
+
+    result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert result.status_code == 401
+    assert result.json()["error_code"] == ErrorCode.INVALID_REFRESH_TOKEN
+
+@pytest.mark.asyncio
+async def test_refresh_successful_consecutive_refresh(client):
+    result = await client.post("/auth/login", json=user)
+    assert result.status_code == 200
+    refresh_token = result.json()["refresh_token"]
+
+    result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert result.status_code == 200
+    refresh_token = result.json()["refresh_token"]
+
+    result = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert result.status_code == 200
+    assert "refresh_token" in result.json()

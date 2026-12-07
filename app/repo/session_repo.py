@@ -49,7 +49,7 @@ class RefreshSessionRepo:
 
             result = await self.db.execute(query)
             if result.rowcount != 1: # type: ignore
-                raise InvalidRefreshTokenError()
+                raise InvalidRefreshTokenError(internal_detail="Concurrent refresh detected or session expired or already revoked")
             
             self.db.add(new_session)
             await self.db.commit()

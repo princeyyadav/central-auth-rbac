@@ -12,8 +12,11 @@
 - [x] Signin API
 - [x] Password verification
 - [x] JWT access token generation
-- [ ] JWT authentication dependency
-- [ ] Refresh token flow
+- [x] JWT authentication dependency
+- [x] Refresh token flow
+- [x] Refresh token rotation
+- [x] Revoked token rejection
+- [x] Consecutive refresh flow tests
 - [ ] Logout / refresh-token invalidation
 
 ### 2. RBAC

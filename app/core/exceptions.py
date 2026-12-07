@@ -6,8 +6,9 @@ class AppError(Exception):
     error_code: str = ErrorCode.BAD_REQUEST
     default_detail: str = "An error occured"
 
-    def __init__(self, detail: str | None=None):
+    def __init__(self, detail: str | None = None, internal_detail: str | None = None):
         self.detail = detail or self.default_detail
+        self.internal_detail = internal_detail
         super().__init__(self.detail)
 
 

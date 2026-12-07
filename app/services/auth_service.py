@@ -17,6 +17,8 @@ from app.core.security import (
     decode_refresh_token,
     )
 
+from sqlalchemy import inspect
+
 class AuthService:
 
     def __init__(self, user_repo: UserRepo, session_repo: RefreshSessionRepo):
@@ -63,24 +65,22 @@ class AuthService:
         try:
             user_id = uuid.UUID(payload["sub"])
         except (KeyError, ValueError, TypeError):
-            raise InvalidRefreshTokenError()
+            raise InvalidRefreshTokenError(internal_detail="Error while fetching user_id from token")
         
         hashed_token = hash_refresh_token(refresh_token)
         row = await self.session_repo.get_token_by_token_hash(hashed_token)
         if not row:
-            raise InvalidRefreshTokenError()
+            raise InvalidRefreshTokenError(internal_detail="Refresh session not found")
         
         session, user = row
         now = datetime.now(timezone.utc)
         if session.revoked_at is not None or session.expires_at <= now or session.user_id != user_id:
-            raise InvalidRefreshTokenError()
+            raise InvalidRefreshTokenError(internal_detail="Refresh token revoked or expired.")
         
         if not user.is_active:
-            raise UserInactiveError()
+            raise UserInactiveError(internal_detail="Refresh token. belongs to inactive user")
         
-        # rotate refresh token
-        session.revoked_at = now
-        
+        # rotate refresh token        
         access_token = create_access_token(session.user_id)
         new_refresh_token = create_refresh_token(session.user_id)
         

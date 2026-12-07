@@ -72,12 +72,12 @@ def decode_refresh_token(token:str) -> dict:
             algorithms=[settings.JWT_ALGORITHM],
         )
     except jwt.ExpiredSignatureError:
-        raise InvalidRefreshTokenError()
+        raise InvalidRefreshTokenError(internal_detail="Refresh token expired")
     except jwt.InvalidTokenError:
-        raise InvalidRefreshTokenError()
+        raise InvalidRefreshTokenError(internal_detail="Invalid refresh token")
     
     if payload.get("type") != "refresh":
-        raise InvalidRefreshTokenError()
+        raise InvalidRefreshTokenError(internal_detail="Refresh token type mismatch")
     return payload
 
 
