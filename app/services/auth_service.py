@@ -94,6 +94,13 @@ class AuthService:
             "access_token": access_token,
             "refresh_token": new_refresh_token,
         }
+    
+    async def logout(self, user_id: uuid.UUID, refresh_token: str) -> dict:
+        token_hash = hash_refresh_token(refresh_token)
+        result = await self.session_repo.logout(user_id, token_hash)
+        if not result:
+            return {"message": "session not revoked"}
+        return {}
 
 
     

@@ -56,3 +56,15 @@ class RefreshSessionRepo:
         except Exception:
             await self.db.rollback()
             raise
+
+    async def logout(self, user_id: uuid.UUID, token_hash: str) -> bool:
+        now = datetime.now(timezone.utc)
+        query = update(RefreshSession).where(
+            and_(
+                RefreshSession.token_hash == token_hash,
+                RefreshSession.user_id == user_id,
+                RefreshSession.revoked_at.is_(None),
+            )
+        ).values(revoked_at=now)
+        result = await self.db.execute(query)
+        return result.rowcount > 0 # type: ignore

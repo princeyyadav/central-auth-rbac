@@ -153,3 +153,7 @@ async def test_refresh_successful_consecutive_refresh(client):
     assert refresh_token != second_refresh_token # verifies rotation works repeatedly
 
 
+@pytest.mark.asyncio
+async def test_refresh_with_expired_refresh_token(client):
+    pass
+

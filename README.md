@@ -14,9 +14,9 @@
 - [x] JWT access token generation
 - [x] JWT authentication dependency
 - [x] Refresh token flow
-- [x] Refresh token rotation
-- [x] Revoked token rejection
-- [x] Consecutive refresh flow tests
+    - [x] Refresh token rotation
+    - [x] Revoked token rejection
+    - [x] Consecutive refresh flow tests
 - [ ] Logout / refresh-token invalidation
 
 ### 2. RBAC
