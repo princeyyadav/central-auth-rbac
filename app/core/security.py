@@ -33,11 +33,11 @@ def create_jwt_token(user_id: uuid.UUID, token_type:str, expires_delta: timedelt
         algorithm=settings.JWT_ALGORITHM,
     )
 
-def create_access_token(user_id: uuid.UUID):
+def create_access_token(user_id: uuid.UUID, expires_delta: timedelta | None = None):
     return create_jwt_token(
         user_id = user_id,
         token_type="access",
-        expires_delta=timedelta(
+        expires_delta=expires_delta or timedelta(
             minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
     )

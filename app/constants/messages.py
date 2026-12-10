@@ -1,0 +1,5 @@
+from enum import StrEnum
+
+class AuthMessages:
+    LOGOUT_SUCCESSFUL = "Successfully logged out"
+    SESSION_NOT_REVOKED = "Session not revoked"

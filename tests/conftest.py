@@ -1,4 +1,6 @@
 import pytest_asyncio
+import pytest
+import uuid
 
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession, create_async_engine
@@ -6,6 +8,10 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession, create_asyn
 from app.core.db import Base
 from app.main import app
 from app.core.db import get_db
+from app.core.security import create_access_token
+
+from pydantic import EmailStr
+from datetime import timedelta
 
 TEST_DATABASE_URL = "postgresql+asyncpg://auth_user:auth_password@localhost:5432/auth_test_db"
 
@@ -53,6 +59,42 @@ async def client(db_session):
     # teardown
     app.dependency_overrides.clear()
 
+@pytest_asyncio.fixture
+async def user_factory(client: AsyncClient):
+    async def _create_user(email: EmailStr | None = None, password: str = "StrongPassword@123"):
+        if not email:
+            email = f"user_{uuid.uuid4().hex[:8]}@test.com"
+
+        user = {
+            "email": email,
+            "password": password,
+        }
+        signup_response = await client.post("/auth/signup", json=user)
+        assert signup_response.status_code == 201
+
+        login_response = await client.post("/auth/login", json=user)
+        assert login_response.status_code == 200
+        tokens = login_response.json()
+
+        return {
+            "user_id": signup_response.json()["id"],
+            "email": email,
+            "password": password,
+            "access_token": tokens["access_token"],
+            "refresh_token": tokens["refresh_token"],
+        }
+    
+    return _create_user
+
+@pytest.fixture
+def expired_access_token():
+
+    def _create(user_id: uuid.UUID, expires_delta: timedelta):
+        return create_access_token(
+            user_id=user_id,
+            expires_delta=expires_delta
+        )
+    return _create
 
 
 

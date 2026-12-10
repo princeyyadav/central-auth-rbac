@@ -1,4 +1,5 @@
 import pytest
+from datetime import timedelta
 from app.constants.error_codes import ErrorCode
 
 from sqlalchemy import select
@@ -157,3 +158,206 @@ async def test_refresh_successful_consecutive_refresh(client):
 async def test_refresh_with_expired_refresh_token(client):
     pass
 
+############# LOGOUT TESTCASES #####################
+from app.constants.messages import AuthMessages
+
+@pytest.mark.asyncio
+async def test_logout_success(client):
+    response = await client.post("/auth/login", json=user)
+    assert response.status_code == 200
+    result = response.json()
+
+    refresh_token = result["refresh_token"]
+    access_token = result["access_token"]
+    headers = {
+        "Authorization": f"Bearer {access_token}"
+    }
+    payload = {
+        "refresh_token": refresh_token
+    }
+    response = await client.post("/auth/logout", json=payload, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["message"] == AuthMessages.LOGOUT_SUCCESSFUL
+
+@pytest.mark.asyncio
+async def test_logout_revoked_refresh_session(client):
+    response = await client.post("/auth/login", json=user)
+    assert response.status_code == 200
+    result = response.json()
+
+    refresh_token = result["refresh_token"]
+    access_token = result["access_token"]
+    headers = {
+        "Authorization": f"Bearer {access_token}"
+    }
+    payload = {
+        "refresh_token": refresh_token
+    }
+    response = await client.post("/auth/logout", json=payload, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["message"] == AuthMessages.LOGOUT_SUCCESSFUL
+
+    # refresh session in payload is revoked now in the logout call above
+    response = await client.post("/auth/logout", json=payload, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["message"] == AuthMessages.SESSION_NOT_REVOKED
+
+@pytest.mark.asyncio
+async def test_logout_invalid_refresh_token(client):
+    response = await client.post("/auth/login", json=user)
+    assert response.status_code == 200
+    result = response.json()
+
+    refresh_token = "not-a-valid-jwt-string"
+    access_token = result["access_token"]
+    headers = {
+        "Authorization": f"Bearer {access_token}"
+    }
+    payload = {
+        "refresh_token": refresh_token
+    }
+    response = await client.post("/auth/logout", json=payload, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["message"] == AuthMessages.SESSION_NOT_REVOKED
+
+@pytest.mark.asyncio
+async def test_logout_other_user_refresh_token(client, user_factory):
+    user_a = await user_factory("user_a@test.com")
+    user_b = await user_factory("user_b@test.com")
+
+    headers= {
+        "Authorization": f"Bearer {user_b["access_token"]}"
+    }
+    payload = {
+        "refresh_token": user_a["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 200
+    assert result.json()["message"] == AuthMessages.SESSION_NOT_REVOKED
+
+@pytest.mark.asyncio
+async def test_logout_without_authorization_header(client, user_factory):
+    user = await user_factory()
+
+    headers = {}
+    payload = {
+        "refresh_token": user["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 401
+
+@pytest.mark.asyncio
+async def test_logout_invalid_access_token(client, user_factory):
+    user = await user_factory()
+
+    headers = {
+        "Authorization": f"Bearer invalid-access-token"
+    }
+    payload = {
+        "refresh_token": user["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 401
+
+@pytest.mark.asyncio
+async def test_logout_expired_access_token(client, user_factory, expired_access_token):
+    user = await user_factory()
+
+    expired_token = expired_access_token(
+        user_id=user["user_id"],
+        expires_delta=timedelta(seconds=-1)
+    )
+    headers = {
+        "Authorization": f"Bearer {expired_token}"
+    }
+    payload = {
+        "refresh_token": user["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_logout_missing_refresh_token(client, user_factory):
+    user = await user_factory()
+
+    headers = {
+        "Authorization": f"Bearer {user["access_token"]}"
+    }
+    payload = {}
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 422
+
+@pytest.mark.asyncio
+async def test_logout_empty_refresh_token(client, user_factory):
+    user = await user_factory()
+
+    headers = {
+        "Authorization": f"Bearer {user["access_token"]}"
+    }
+    payload = {
+        "refresh_token": ""
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 422
+
+@pytest.mark.asyncio
+async def test_refresh_post_logout(client, user_factory):
+    user = await user_factory()
+
+    headers = {
+        "Authorization": f"Bearer {user["access_token"]}"
+    }
+    payload = {
+        "refresh_token": user["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 200
+
+    result = await client.post("/auth/refresh", json=payload)
+    assert result.status_code == 401
+
+@pytest.mark.asyncio
+async def test_logout_from_different_refresh_session(client, user_factory):
+    user = await user_factory("test_user@test.com")
+
+    # user login from second device as well
+    payload = {
+        "email": user["email"],
+        "password": user["password"]
+    }
+    login_response = await client.post("/auth/login", json = payload)
+    assert login_response.status_code == 200
+
+    # user logs out from first device
+    headers = {
+        "Authorization": f"Bearer {user["access_token"]}"
+    }
+    payload = {
+        "refresh_token": user["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 200
+
+    # Verify second device's refresh token is still valid
+    payload = {
+        "refresh_token": login_response.json()["refresh_token"]
+    }
+    result = await client.post("/auth/refresh", json=payload)
+    assert result.status_code == 200
+
+    # user logs out from second device
+    headers = {
+        "Authorization": f"Bearer {result.json()["access_token"]}"
+    }
+    payload = {
+        "refresh_token": result.json()["refresh_token"]
+    }
+    result = await client.post("/auth/logout", json=payload, headers=headers)
+    assert result.status_code == 200
+    assert result.json()["message"] == AuthMessages.LOGOUT_SUCCESSFUL
+
+
+
+
+    

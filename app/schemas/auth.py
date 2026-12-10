@@ -1,6 +1,8 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from uuid import UUID
 from datetime import datetime
+from app.constants.messages import AuthMessages
+from typing import Annotated
 
 class SignupRequest(BaseModel):
     email: EmailStr
@@ -29,7 +31,7 @@ class RefreshResponse(BaseModel):
     token_type: str = "bearer"
 
 class LogoutRequest(BaseModel):
-    refresh_token: str
+    refresh_token: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 class LogoutResponse(BaseModel):
-    message: str = "Successfully logged out"
+    message: str = AuthMessages.LOGOUT_SUCCESSFUL

@@ -16,6 +16,7 @@ from app.core.security import (
     hash_refresh_token,
     decode_refresh_token,
     )
+from app.constants.messages import AuthMessages
 
 from sqlalchemy import inspect
 
@@ -99,7 +100,7 @@ class AuthService:
         token_hash = hash_refresh_token(refresh_token)
         result = await self.session_repo.logout(user_id, token_hash)
         if not result:
-            return {"message": "session not revoked"}
+            return {"message": AuthMessages.SESSION_NOT_REVOKED}
         return {}
 
 
