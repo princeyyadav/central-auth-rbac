@@ -21,6 +21,9 @@ if config.config_file_name is not None:
 from app.core.db import Base
 from app.models.user import User
 from app.models.refresh_sessions import RefreshSession
+from app.models import Role, Permission
+from app.models.user_role import UserRole
+from app.models.role_permission import RolePermission
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
