@@ -13,6 +13,10 @@ jobs:
     name: Run tests
     runs-on: ubuntu-latest
 
+    env:
+      DATABASE_URL: postgresql+asyncpg://auth_user:auth_password@localhost:5432/auth_test_db
+      JWT_SECRET_KEY: test-secret-key-for-ci
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,4 +32,24 @@ jobs:
       - name: Instal dependencies
         run: poetry install --no-interaction --no-root
 
+      - name: Run database migrations
+        run: poetry run alembic upgrade head
+
+      - name: Run tests
+        run: poetry run pytest -v
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: auth_user
+          POSTGRES_PASSWORD: auth_password
+          POSTGRES_DB: auth_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U auth_user -d auth_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
