@@ -1,0 +1,42 @@
+import uuid
+from typing import Sequence
+from sqlalchemy import select, delete
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.permission import Permission
+
+
+class PermissionRepo:
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def create_permission(self, name:str) -> Permission:
+        permission = Permission(
+            name=name
+        )
+        self.db.add(permission)
+        await self.db.commit()
+        await self.db.refresh(permission)
+        return permission
+
+    async def get_permission_by_id(self, permission_id: uuid.UUID) -> Permission | None:
+        query = select(Permission).where(Permission.id==permission_id)
+        result = await self.db.execute(query)
+        return result.scalar_one_or_none()
+
+    async def get_permission_by_name(self, name: str) -> Permission | None:
+        query = select(Permission).where(Permission.name == name)
+        result = await self.db.execute(query)
+        return result.scalar_one_or_none()
+
+    async def list_all_permissions(self) -> Sequence[Permission]:
+        query = select(Permission)
+        result = await self.db.execute(query)
+        return result.scalars().all()
+
+    async def delete_permission(self, permission_id: uuid.UUID) -> bool:
+        query = delete(Permission).where(Permission.id == permission_id)
+        result = await self.db.execute(query)
+        await self.db.commit()
+        return result.rowcount > 0 #type:ignore
