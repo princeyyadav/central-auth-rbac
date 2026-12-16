@@ -5,6 +5,7 @@ import uuid
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession, create_async_engine
 
+import app.models
 from app.core.db import Base
 from app.main import app
 from app.core.db import get_db
