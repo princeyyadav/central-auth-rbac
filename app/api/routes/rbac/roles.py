@@ -79,5 +79,5 @@ async def delete_role(
     role_service: RoleService = Depends(get_role_service)
 ):
     deleted = await role_service.delete_role(role_id)
-    return
+    return {}
 

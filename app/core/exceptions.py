@@ -57,7 +57,7 @@ class RoleNotFoundError(AppError):
     default_detail = "Role not found."
 
 class InvalidRoleUpdateError(AppError):
-    status_code = status.HTTP_404_NOT_FOUND
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     error_code = ErrorCode.INVALID_ROLE_UPDATE
     default_detail = "Invalid role update. Either role name or description should be non null"
 

@@ -43,8 +43,12 @@ class RoleService:
             await self.role_repo.db.rollback()
 
             original_error = exc.orig
-            constraint_name = getattr(original_error, "constraint_name", None)
-
+            
+            constraint_name = getattr(
+                getattr(original_error, "__cause__", None),
+                "constraint_name",
+                None,
+            )
             if constraint_name == "roles_name_key":
                 raise RoleAlreadyExistsError() from exc
 
