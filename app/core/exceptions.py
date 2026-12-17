@@ -44,3 +44,21 @@ class InvalidRefreshTokenError(AppError):
     default_detail = "Invalid or expired refresh token"
 
 
+###################### ROLE #########################
+
+class RoleAlreadyExistsError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    error_code = ErrorCode.ROLE_ALREADY_EXISTS
+    default_detail = "Role already exists. Choose a different name."
+
+class RoleNotFoundError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    error_code = ErrorCode.ROLE_NOT_FOUND
+    default_detail = "Role not found."
+
+class InvalidRoleUpdateError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    error_code = ErrorCode.INVALID_ROLE_UPDATE
+    default_detail = "Invalid role update. Either role name or description should be non null"
+
+

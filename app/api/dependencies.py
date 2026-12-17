@@ -5,9 +5,14 @@ from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from app.core.db import AsyncSession, get_db
+
 from app.repo.user_repo import UserRepo
 from app.repo.session_repo import RefreshSessionRepo
+from app.repo.role_repo import RoleRepo
+
 from app.services.auth_service import AuthService
+from app.services.role_service import RoleService
+
 from app.core.config import settings
 from app.core.security import decode_access_token
 from app.core.exceptions import UserNotFoundError, UserInactiveError, InvalidAccessTokenError
@@ -39,3 +44,7 @@ def get_auth_service(db: AsyncSession = Depends(get_db)):
     user_repo = UserRepo(db)
     session_repo = RefreshSessionRepo(db)
     return AuthService(user_repo, session_repo)
+
+def get_role_service(db: AsyncSession = Depends(get_db)):
+    role_repo = RoleRepo(db)
+    return RoleService(role_repo)

@@ -29,7 +29,7 @@ class RolePermissionRepo:
         )
         result = await self.db.execute(query)
         await self.db.commit()
-        return result.rowcount > 0
+        return result.rowcount > 0 #type:ignore
 
     async def get_role_permissions(self, role_id: uuid.UUID) -> list[str]:
         query = (
@@ -38,7 +38,7 @@ class RolePermissionRepo:
             .where(RolePermission.role_id == role_id)
         )
         result = await self.db.execute(query)
-        return result.scalars().all()
+        return result.scalars().all() #type:ignore
 
     async def has_permission(self, role_id: uuid.UUID, permission_id: uuid.UUID) -> bool:
         query = select(RolePermission).where(

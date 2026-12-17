@@ -29,26 +29,20 @@ class RoleRepo:
         result = await self.db.execute(query)
         return result.scalar_one_or_none()
 
-    async def list_all_roles(self):
+    async def get_all_roles(self):
         query = select(Role)
         result = await self.db.execute(query)
         return result.scalars().all()
 
-    async def update_role(self, description: str | None, role_name: str | None, role_id: uuid.UUID) -> bool:
-        values = {}
-        if role_name is not None:
-            values["name"] = role_name
-        if description is not None:
-            values["description"] = description
-
-        query = update(Role).where(Role.id == role_id).values(**values).returning(Role.id)
+    async def update_role(self, role_id: uuid.UUID, values:dict) -> Role | None:
+        query = update(Role).where(Role.id == role_id).values(**values).returning(Role)
         result = await self.db.execute(query)
-        updated_role_id = result.scalar_one_or_none()
+        role = result.scalar_one_or_none()
         await self.db.commit()
-        return updated_role_id is not None
+        return role
         
 
-    async def delete_role(self, role_id:uuid.UUID):
+    async def delete_role(self, role_id:uuid.UUID) -> bool:
         query = delete(Role).where(Role.id == role_id)
 
         result = await self.db.execute(query)
