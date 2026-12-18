@@ -11,7 +11,7 @@ class PermissionRepo:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create_permission(self, name:str) -> Permission:
+    async def create_permission(self, name: str) -> Permission:
         permission = Permission(
             name=name
         )
@@ -31,7 +31,7 @@ class PermissionRepo:
         return result.scalar_one_or_none()
 
     async def list_all_permissions(self) -> Sequence[Permission]:
-        query = select(Permission)
+        query = select(Permission).order_by(Permission.name)
         result = await self.db.execute(query)
         return result.scalars().all()
 
