@@ -62,3 +62,14 @@ class InvalidRoleUpdateError(AppError):
     default_detail = "Invalid role update. Either role name or description should be non null"
 
 
+###### PERMISSIONS ####
+class PermissionAlreadyExistsError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    error_code = ErrorCode.PERMISSION_ALREADY_EXISTS
+    default_detail = "Role already exists. Choose a different name."
+
+
+class PermissionNotFoundError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    error_code = ErrorCode.PERMISSION_NOT_FOUND
+    default_detail = "Role not found."
