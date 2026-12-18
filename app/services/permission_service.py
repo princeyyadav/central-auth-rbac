@@ -24,7 +24,9 @@ class PermissionService:
 
             original_error = exc.orig
             constraint_name = getattr(
-                original_error, "constraint_name", None
+                getattr(original_error, "__cause__", None),
+                "constraint_name",
+                None,
             )
 
             if constraint_name == "permissions_name_key":
