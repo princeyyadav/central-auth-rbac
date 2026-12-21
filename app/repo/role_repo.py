@@ -23,6 +23,12 @@ class RoleRepo:
         query = select(Role).where(Role.id==role_id)
         result = await self.db.execute(query)
         return result.scalar_one_or_none()
+    
+    async def get_roles_by_ids(self, role_ids: list[uuid.UUID]) -> list[Role]:
+        query = select(Role).where(Role.id.in_(role_ids))
+
+        result = await self.db.execute(query)
+        return list(result.scalars().all())
 
     async def get_role_by_name(self, role_name:str) -> Role | None:
         query = select(Role).where(Role.name == role_name)

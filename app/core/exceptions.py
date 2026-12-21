@@ -88,3 +88,16 @@ class PermissionNotAssignedError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     error_code = ErrorCode.PERMISSION_NOT_ASSIGNED
     default_detail = "Permission is not assigned to this role."
+
+## USER ROLES ######
+
+class UserRoleAlreadyAssignedError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    error_code = ErrorCode.USER_ROLE_ALREADY_ASSIGNED
+    default_detail = "Role is already assigned to this user."
+
+
+class UserRoleNotAssignedError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    error_code = ErrorCode.USER_ROLE_NOT_ASSIGNED
+    default_detail = "Role is not assigned to this user."
