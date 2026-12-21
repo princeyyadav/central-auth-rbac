@@ -7,3 +7,5 @@ class AuthMessages:
 class RBACMessages:
     ROLE_DELETED = "Role deleted."
     PERMISSION_DELETED = "Permission deleted successfully"
+    PERMISSIONS_ASSIGNED_TO_ROLE = "Permissions assigned to role successfully"
+    PERMISSIONS_REMOVED_FROM_ROLE = "Permissions removed from role successfully"

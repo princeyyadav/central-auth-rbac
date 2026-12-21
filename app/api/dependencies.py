@@ -10,10 +10,12 @@ from app.repo.user_repo import UserRepo
 from app.repo.session_repo import RefreshSessionRepo
 from app.repo.role_repo import RoleRepo
 from app.repo.permission_repo import PermissionRepo
+from app.repo.role_permission_repo import RolePermissionRepo
 
 from app.services.auth_service import AuthService
 from app.services.role_service import RoleService
 from app.services.permission_service import PermissionService
+from app.services.role_permission_service import RolePermissionService
 
 from app.core.config import settings
 from app.core.security import decode_access_token
@@ -56,3 +58,11 @@ def get_permission_service(
 ) -> PermissionService:
     permission_repo = PermissionRepo(db)
     return PermissionService(permission_repo)
+
+def get_role_permission_service(
+    db: AsyncSession = Depends(get_db),
+) -> RolePermissionService:
+    role_repo = RoleRepo(db)
+    permission_repo = PermissionRepo(db)
+    role_permission_repo = RolePermissionRepo(db)
+    return RolePermissionService(role_repo, permission_repo, role_permission_repo)

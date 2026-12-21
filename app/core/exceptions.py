@@ -38,6 +38,7 @@ class UserInactiveError(AppError):
     error_code = ErrorCode.USER_INACTIVE
     default_detail = "User is inactive"
 
+
 class InvalidRefreshTokenError(AppError):
     status_code = status.HTTP_401_UNAUTHORIZED
     error_code = ErrorCode.INVALID_REFRESH_TOKEN
@@ -51,10 +52,12 @@ class RoleAlreadyExistsError(AppError):
     error_code = ErrorCode.ROLE_ALREADY_EXISTS
     default_detail = "Role already exists. Choose a different name."
 
+
 class RoleNotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     error_code = ErrorCode.ROLE_NOT_FOUND
     default_detail = "Role not found."
+
 
 class InvalidRoleUpdateError(AppError):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -73,3 +76,15 @@ class PermissionNotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     error_code = ErrorCode.PERMISSION_NOT_FOUND
     default_detail = "Role not found."
+
+
+class PermissionAlreadyAssignedError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    error_code = ErrorCode.PERMISSION_ALREADY_ASSIGNED
+    default_detail = "Permission is already assigned to this role."
+
+
+class PermissionNotAssignedError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    error_code = ErrorCode.PERMISSION_NOT_ASSIGNED
+    default_detail = "Permission is not assigned to this role."

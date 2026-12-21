@@ -40,3 +40,14 @@ class PermissionRepo:
         result = await self.db.execute(query)
         await self.db.commit()
         return result.rowcount > 0 #type:ignore
+
+    async def get_permissions_by_ids(
+        self,
+        permission_ids: list[uuid.UUID],
+    ) -> list[Permission]:
+        query = select(Permission).where(
+            Permission.id.in_(permission_ids)
+        )
+
+        result = await self.db.execute(query)
+        return list(result.scalars().all())
