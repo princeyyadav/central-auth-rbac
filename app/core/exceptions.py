@@ -101,3 +101,8 @@ class UserRoleNotAssignedError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     error_code = ErrorCode.USER_ROLE_NOT_ASSIGNED
     default_detail = "Role is not assigned to this user."
+
+class PermissionDeniedError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    error_code = ErrorCode.PERMISSION_DENIED
+    default_detail = "You do not have permission to perform this action."

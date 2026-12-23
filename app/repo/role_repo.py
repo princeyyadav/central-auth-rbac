@@ -1,6 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, update
 from app.models.role import Role
+from app.models import UserRole
 import uuid
 
 class RoleRepo:
@@ -54,6 +55,22 @@ class RoleRepo:
         result = await self.db.execute(query)
         await self.db.commit()
         return result.rowcount > 0 # type: ignore
+    
+    async def get_user_roles(
+        self,
+        user_id: uuid.UUID,
+    ) -> set[str]:
+        query = (
+            select(Role.name)
+            .join(
+                UserRole,
+                UserRole.role_id == Role.id,
+            )
+            .where(UserRole.user_id == user_id)
+            .distinct()
+        )
+        result = await self.db.execute(query)
+        return set(result.scalars().all())
 
         
 

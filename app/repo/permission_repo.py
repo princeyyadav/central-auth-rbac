@@ -4,6 +4,8 @@ from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.permission import Permission
+from app.models.role_permission import RolePermission
+from app.models.user_role import UserRole
 
 
 class PermissionRepo:
@@ -51,3 +53,23 @@ class PermissionRepo:
 
         result = await self.db.execute(query)
         return list(result.scalars().all())
+    
+    async def get_user_permissions(
+        self,
+        user_id: uuid.UUID,
+    ) -> set[str]:
+        query = (
+            select(Permission.name)
+            .join(
+                RolePermission,
+                RolePermission.permission_id == Permission.id,
+            )
+            .join(
+                UserRole,
+                UserRole.role_id == RolePermission.role_id,
+            )
+            .where(UserRole.user_id == user_id)
+            .distinct()
+        )
+        result = await self.db.execute(query)
+        return set(result.scalars().all())
